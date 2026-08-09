@@ -5,6 +5,26 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.40
+
+**The result panel now shows the exposure: per frame, and the whole stack's
+total integration time.**
+
+Read from the frames themselves, and for a filter batch the total is the sum
+over every filter's own exposure and frame count -- when the filters were shot
+at different exposures, the per-frame number honestly says "mixed" rather than
+pretending one value fits all.
+
+The same numbers are written into the master's own header as proper keywords:
+NCOMBINE (the frame count other software already reads) and EXPTOTAL (the
+summed exposure in seconds). A combined colour master carries the sum across
+its three channels. EXPTIME stays the per-frame value, because photometry
+tools calibrate against it.
+
+Also fixed: the command line had lost its Best-registration default in the
+1.12.39 reshuffle -- it now stacks both models by default like the app, with
+--no-best-map to opt out.
+
 ## 1.12.39
 
 **PSF sharpening is gone, and masters are saved exactly the way your camera
