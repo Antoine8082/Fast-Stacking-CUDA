@@ -246,74 +246,90 @@ réinitialisation.
 
 ## Benchmark
 
-Measured on **FS-CUDA 1.11.16**, on a Lenovo Yoga Pro 9 16IAH10 — Core Ultra 9
+Measured on **FS-CUDA 1.12.42**, on a Lenovo Yoga Pro 9 16IAH10 — Core Ultra 9
 285H (16 threads), 64 GB RAM, **RTX 5070 Laptop** — stacking **1089 real light
-frames of 3008 × 3008 px** (OSC/CFA, 16-bit) from an internal NVMe SSD. Times
-are the full run: reading every frame, registering, integrating and writing the
-master.
+frames of 3008 × 3008 px** (OSC/CFA, 16-bit) from an internal NVMe SSD, with an
+otherwise idle machine. Times are the full run: reading every frame,
+registering, integrating and writing the master.
 
 | Settings | Time |
 |---|---|
-| Normalize + Autocrop + RGB align + Per-pixel weight + Defect fix<br>(RCD debayer, Winsorized Sigma, Noise weighting) | **3 min 08 s** |
-| Same, plus Reject trails | **3 min 02 s** |
-| Same, with Defect fix unticked | **3 min 09 s** |
+| One stacking pass (Normalize + Reject trails + Per-pixel weight, `--no-best-map --no-trade`) | **2 min 08 s** |
+| **The defaults** — Best registration (both alignment models) plus the depth/sharpness report, which on this drifting session justified its extra pass (three full stacks in all, every decision measured) | **5 min 53 s** |
 
-Memory use stays flat regardless of how many frames you stack.
+A single pass is 30% faster than the 3 min 08 s this same table showed a few
+releases ago, on the same options and the same frames. Memory use stays flat
+regardless of how many frames you stack.
 
-**Reject trails costs nothing here, and the table is not a misprint.** Local
-normalization reads the very frames the trail pass has already prepared, so with
-Normalize on the two share that work; switch trails off and normalization has to
-prepare them itself. If you are already normalizing, trail rejection is free.
+**Why the default stacks twice.** Frames can be aligned with a simple model or
+one that also corrects the telescope's field distortion — and which of the two
+gives the sharper master is genuinely unpredictable before stacking: five
+different predictors were built from the alignment data, and on one dataset
+every one of them chose wrong. So FS-CUDA stops predicting: it builds both
+masters, fits the star profile of each, and keeps the measured winner. The
+choice and both measurements are written into the FITS history.
 
-**Defect fix is now free.** It has been on by default since 1.11.10, and it used
-to cost 26 seconds on this set. Since 1.11.16 the table cannot tell you whether
-it is on: 3 min 08 s with, 3 min 09 s without. It still produces a master
-identical to the last bit here, because this sensor is clean — but on a camera
-with a bad column it repairs it, and it no longer asks anything in return.
+**The depth/sharpness report** works the same way. When a session's character
+shifts partway through (focus or seeing drifting), it stacks the steady part as
+a second master, measures both, and reports both numbers — saving the sharper
+block master next to the full one so the depth-versus-sharpness choice is
+yours, made with both files in hand. On steady sessions it detects nothing,
+costs nothing, and stays silent.
 
-**Every option now runs on the fused GPU engine.** Drizzle, defect repair, the
-GESD and Linear fit rejection modes and the SuperPixel debayer each moved onto it
-between 1.11.9 and 1.11.15, and each was verified to produce a master identical
-to the older engine's, to the last bit, before it shipped. The classic engine
-remains only for machines with no CUDA graphics card, for lights that are not
-16-bit, and for stacks too small to be worth the setup.
+**Reject trails costs nothing here.** Local normalization reads the very frames
+the trail pass has already prepared, so with Normalize on the two share that
+work. If you are already normalizing, trail rejection is free.
+
+**Every option runs on the fused GPU engine**, each ported piece verified to
+produce a master identical to the older engine's, to the last bit, before it
+shipped. The classic engine remains only for machines with no CUDA graphics
+card, for lights that are not 16-bit, and for stacks too small to be worth the
+setup.
 
 ### Performances mesurées
 
-Mesuré sur **FS-CUDA 1.11.16**, sur un Lenovo Yoga Pro 9 16IAH10 — Core Ultra 9
+Mesuré sur **FS-CUDA 1.12.42**, sur un Lenovo Yoga Pro 9 16IAH10 — Core Ultra 9
 285H (16 threads), 64 Go de RAM, **RTX 5070 Laptop** — pour l'empilement de
 **1089 poses réelles de 3008 × 3008 px** (CFA/OSC, 16 bits) depuis un SSD NVMe
-interne. Les durées correspondent au traitement complet : lecture de chaque
-pose, alignement, intégration et écriture du maître final.
+interne, machine au repos par ailleurs. Les durées correspondent au traitement
+complet : lecture de chaque pose, alignement, intégration et écriture du maître.
 
 | Réglages | Durée |
 |---|---|
-| Normalize + Autocrop + RGB align + pondération par pixel + Defect fix<br>(dématriçage RCD, Winsorized Sigma, pondération Noise) | **3 min 08 s** |
-| Idem, plus Reject trails | **3 min 02 s** |
-| Idem, avec Defect fix décoché | **3 min 09 s** |
+| Une passe d'empilement (Normalize + Reject trails + pondération par pixel, `--no-best-map --no-trade`) | **2 min 08 s** |
+| **Les réglages par défaut** — Best registration (les deux modèles d'alignement) plus le rapport profondeur/netteté, qui sur cette session dérivante a justifié sa passe supplémentaire (trois empilements complets, chaque décision mesurée) | **5 min 53 s** |
 
-La consommation mémoire reste stable quel que soit le nombre d'images.
+Une passe seule est 30 % plus rapide que les 3 min 08 s affichées par ce même
+tableau il y a quelques versions, à réglages et poses identiques. La
+consommation mémoire reste stable quel que soit le nombre d'images.
 
-**Reject trails ne coûte rien ici, et le tableau n'est pas une coquille.** La
-normalisation locale lit précisément les images que la passe de traînées a déjà
-préparées : avec Normalize activé, les deux se partagent ce travail ; sans
-traînées, la normalisation doit les préparer elle-même. Si vous normalisez déjà,
-la réjection des traînées est gratuite.
+**Pourquoi le défaut empile deux fois.** Les poses peuvent être alignées avec un
+modèle simple ou avec un modèle qui corrige aussi la distorsion de champ du
+télescope — et lequel des deux donne le maître le plus net est réellement
+imprévisible avant l'empilement : cinq prédicteurs différents ont été construits
+sur les données d'alignement, et sur un jeu de données chacun d'eux s'est
+trompé. FS-CUDA cesse donc de prédire : il construit les deux maîtres, ajuste le
+profil d'étoile de chacun, et garde le gagnant mesuré. Le choix et les deux
+mesures sont inscrits dans l'historique FITS.
 
-**Defect fix est désormais gratuite.** Activée par défaut depuis la 1.11.10,
-elle coûtait 26 secondes sur cette série. Depuis la 1.11.16, le tableau ne
-permet plus de dire si elle est active : 3 min 08 s avec, 3 min 09 s sans. Elle
-produit toujours ici un maître identique au bit près, le capteur étant sain —
-mais sur une caméra présentant une colonne défectueuse, elle la répare, et ne
-demande plus rien en échange.
+**Le rapport profondeur/netteté** procède de la même façon. Quand le caractère
+d'une session change en cours de nuit (mise au point ou seeing qui dérive), il
+empile la partie stable comme second maître, mesure les deux, et rapporte les
+deux chiffres — en enregistrant le maître de bloc plus net à côté du complet,
+pour que le choix profondeur/netteté vous appartienne, les deux fichiers en
+main. Sur une session stable il ne détecte rien, ne coûte rien, et reste
+silencieux.
 
-**Toutes les options tournent désormais sur le moteur GPU fusionné.** Le drizzle,
-la réparation des défauts, les modes de réjection GESD et Linear fit et le
-dématriçage SuperPixel y ont été portés entre la 1.11.9 et la 1.11.15, chacun
+**Reject trails ne coûte rien ici.** La normalisation locale lit précisément les
+images que la passe de traînées a déjà préparées : avec Normalize activé, les
+deux se partagent ce travail. Si vous normalisez déjà, la réjection des traînées
+est gratuite.
+
+**Toutes les options tournent sur le moteur GPU fusionné**, chaque portage
 vérifié comme produisant un maître identique au bit près à celui de l'ancien
 moteur avant sa publication. Le moteur classique ne sert plus que pour les
-machines sans carte CUDA, les poses qui ne sont pas en 16 bits, et les piles trop
-petites pour justifier la mise en place.
+machines sans carte CUDA, les poses qui ne sont pas en 16 bits, et les piles
+trop petites pour justifier la mise en place.
 
 ## Updates
 
