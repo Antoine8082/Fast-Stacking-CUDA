@@ -5,6 +5,33 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.43
+
+**DSLR camera RAW files can now be stacked directly -- Canon CR2 validated end
+to end, with CR3, Nikon NEF, Sony ARW and DNG accepted by the same decoder.**
+
+Point the Lights, Dark and Flat folders at your camera's RAW files exactly as
+you would at FITS: they are decoded to the same untouched sensor mosaic the
+16-bit FITS path uses, calibration and stacking behave identically, and the
+master is written as FITS as always. Exposure, ISO, camera model, date and the
+colour pattern come from the file into the master's header, so dark matching,
+the exposure totals and NCOMBINE/EXPTOTAL all work unchanged. Validated on a
+full Canon EOS 40D session -- 134 lights with darks and flats -- through
+stacking and plate solving (390 stars, RMS 0.97").
+
+Two things a DSLR cannot tell us, handled honestly: the pixel size is filled
+from a table of the camera models common in astro (the file format has no
+field for it), and the focal length -- which the camera does not know when a
+telescope replaces the lens -- is typed once and remembered.
+
+Fixed while validating: decoding several RAW files at once corrupted frames
+nondeterministically on the test machine, so decoding is serialized -- two
+identical stacks are now byte-identical. X-Trans and Foveon sensors are
+refused by name rather than debayered wrongly.
+
+Also: when a plate solve fails or is skipped, the message now shows in ORANGE
+on the result panel instead of hiding in grey text.
+
 ## 1.12.42
 
 **"Match channel sharpness" is removed.**
