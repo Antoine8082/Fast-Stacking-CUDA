@@ -5,6 +5,26 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.55
+
+**The per-night report: what each night really contributed.**
+
+A multi-night run now reports every night's frame count and median star
+width, free. A night that stands apart from the rest is marked (suspect) and
+MEASURED: a second master is built without it -- cheap, since the frames are
+already read and measured -- and the star profile of both finished masters
+decides. The verdict is a sentence with both numbers, never an action:
+"without 04-23: core -2.0%, noise +4.6% -- the full stack is SOFTER;
+consider the trade."
+
+Measured on a real 9-night project the day it was built: one night's six
+soft frames cost the red master 2% of star sharpness for 4.6% of depth --
+a genuine choice, now visible. And the report's first synthetic test proved
+the opposite case too: a night measuring twice the per-frame width left the
+weighted master SHARPER with it in, because noise weighting absorbs soft
+frames -- which is exactly why the verdict comes from the finished masters
+and not from per-frame numbers.
+
 ## 1.12.54
 
 Manual only. The plate-solve section now says it plainly, in both languages:
