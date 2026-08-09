@@ -5,6 +5,30 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.44
+
+**Bias frames are supported -- and on dim flats they are the difference
+between a working and a broken flat correction.**
+
+A new Biases folder sits under Flats (--bias on the command line). Two rules,
+both straight from calibration physics: the bias is subtracted from the flat,
+so the vignette correction is computed on real signal rather than signal plus
+pedestal; and when no dark is given at all, the bias serves as the dark --
+which is exactly what a bias is, a zero-second dark. When your darks match
+your lights, the lights are not touched: a matched dark already contains the
+bias, and removing it twice would be wrong.
+
+Measured on a real DSLR session whose flats sat just above the sensor
+pedestal: leaving the bias inside the flat injected a 43 percent
+corner-to-centre gradient into the master; with the bias folder filled the
+same stack came out at 5 percent. If your flats are bright, the difference is
+small -- if they are dim, it is everything.
+
+Leave the folder empty and nothing changes.
+
+Also tidied on request: the result panel no longer repeats the frame count in
+a coloured status line -- the structured lines below carry it once.
+
 ## 1.12.43
 
 **DSLR camera RAW files can now be stacked directly -- Canon CR2 validated end
