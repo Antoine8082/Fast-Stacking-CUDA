@@ -5,6 +5,18 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.53
+
+**Plate solving survives a bad day at the Gaia service.**
+
+The ESA catalogue server has been failing intermittently (one identical query
+succeeded in 114 s, then errored minutes later). The fetch now retries three
+times with a pause; when the service still refuses, the solve falls back to
+the catalogue already cached on disk from an earlier save -- for the same
+target that is exactly the right data -- and says so. And once the service
+has given up, the remaining masters of the same save use the cache directly
+instead of paying the full network wait again for each file.
+
 ## 1.12.52
 
 **The first real multi-night export fixed four things it exposed.**
