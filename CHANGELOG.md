@@ -5,6 +5,18 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.51
+
+**Fix: "no frames to analyze" on a multi-night filter batch.**
+
+With Frame selection on Manual, the review step resolved each filter's frames
+with a flat folder listing, which is empty when the frames live in night
+subfolders -- so the batch errored before stacking. The review list now
+resolves through the same night scan the stack uses, and every frame finds
+its night's calibration from its parent folder -- so reviewing and unticking
+frames works across nights, and the mask lands on exactly the frames you
+saw. Masters are unchanged: the fix run is byte-identical on real data.
+
 ## 1.12.50
 
 **Multi-session now covers monochrome filter batches.**
