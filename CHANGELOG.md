@@ -5,6 +5,21 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.50
+
+**Multi-session now covers monochrome filter batches.**
+
+Each filter's Lights folder may hold one subfolder per night, with the
+filter's Flat folder matched night by night by name and the shared dark
+serving every night -- so a whole multi-night LRGB project stacks in one
+press, each night calibrated with its own flat, each filter integrated as one
+stack. The batch reports what it found per filter ("R: multi-session, 9
+nights: ...") before spending your time.
+
+Validated on a real 9-night LRGB project: 227 frames of 300 s across three
+filters, every frame stacked, per-night flats applied, channels aligned to
+0.011 px on 1407 matched stars.
+
 ## 1.12.49
 
 **Multi-session stacking: a target shot across several nights, in one press.**
