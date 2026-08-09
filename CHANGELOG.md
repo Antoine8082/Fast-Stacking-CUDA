@@ -5,6 +5,10 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.45
+
+Internal maintenance. No change to stacking, calibration or the saved master.
+
 ## 1.12.44
 
 **Bias frames are supported -- and on dim flats they are the difference
