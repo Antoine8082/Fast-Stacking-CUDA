@@ -5,6 +5,14 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.54
+
+Manual only. The plate-solve section now says it plainly, in both languages:
+PixInsight's SPFC needs a run of PI's own ImageSolver on the master first --
+FS-CUDA's embedded solution is correct (PI's solver confirms it to 0.1%),
+but PI's spectrophotometry only trusts its own. Seeded by our header it
+converges in seconds. Learned the long way on a real 9-night master.
+
 ## 1.12.53
 
 **Plate solving survives a bad day at the Gaia service.**
