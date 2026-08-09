@@ -5,6 +5,13 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.47
+
+The manual and a tooltip disagreed about when Defect fix stopped costing time.
+The release history settles it: 1.11.9 moved it onto the fast engine, and
+1.11.16 is where it measured free (3 min 32 s to 3 min 08 s, against 3 min 09 s
+with it switched off). The manual now says 1.11.16, in both languages.
+
 ## 1.12.46
 
 **The built-in manual is up to date again.**
