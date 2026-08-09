@@ -47,7 +47,10 @@ Chaque section ci-dessous est également traduite.*
 
 Point it at a folder of raw CFA lights — FITS, XISF, TIFF, or your camera's own
 RAW files (Canon CR2/CR3, Nikon NEF, Sony ARW, DNG) — plus optional
-darks/flats/biases or finished masters, press
+darks/flats/biases or finished masters. A target shot across several nights
+stacks in one press too: subfolders of Lights are nights, each calibrated with
+its own masters (matched by subfolder name), all integrated as one stack.
+Press
 **Stack**, and it produces a deep, linear, 32-bit master with full metadata:
 calibrate → cosmetic → RCD debayer → register (sub-pixel) → local normalize →
 inverse-variance weighted, robustly-rejected integration → optional drizzle,
@@ -60,8 +63,11 @@ RAM and VRAM **flat** no matter how many frames you stack (up to 10,000) — a
 
 Indiquez-lui un dossier de poses CFA brutes — FITS, XISF, TIFF, ou les fichiers
 RAW de votre appareil (Canon CR2/CR3, Nikon NEF, Sony ARW, DNG) — plus, en
-option, darks/flats/biases ou maîtres déjà prêts, appuyez sur **Stack**, et il
-produit un maître linéaire 32 bits,
+option, darks/flats/biases ou maîtres déjà prêts. Une cible photographiée sur
+plusieurs nuits s'empile aussi en un seul appui : les sous-dossiers de Lights
+sont les nuits, chacune calibrée avec ses propres maîtres (associés par le nom
+du sous-dossier), le tout intégré en une seule pile. Appuyez sur **Stack**, et
+il produit un maître linéaire 32 bits,
 profond et complet en métadonnées : calibration → cosmétique → dématriçage RCD →
 alignement (précision inférieure au pixel) → normalisation locale → intégration
 pondérée par l'inverse de la variance avec rejet robuste → drizzle optionnel,

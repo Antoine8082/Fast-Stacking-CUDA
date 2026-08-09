@@ -5,6 +5,25 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.49
+
+**Multi-session stacking: a target shot across several nights, in one press.**
+
+Give Lights a folder whose subfolders are the nights. Every night is
+calibrated with its own dark, flat and bias -- matched by a subfolder of the
+same name under Darks/Flats/Biases, or shared when the frames sit directly in
+the folder -- and everything integrates as ONE stack, so the rejection and the
+per-frame weighting work across all nights at once. That is deeper than
+combining finished masters, which is why it is built this way.
+
+Nothing changes for a single-night run. The manual's "Preparing your frames"
+section shows the folder convention, and the status line reports what the scan
+found -- per-night or shared calibration, and how many frames per night --
+before the stack spends your time. Verified two ways in permanent tests:
+identical calibration through the multi-session machinery is byte-for-byte
+the plain master, and a dust shadow that moved between two synthetic nights
+is corrected by per-night flats where a single flat provably leaves it in.
+
 ## 1.12.48
 
 **Stacking is about 20% faster. The master is byte-identical.**
