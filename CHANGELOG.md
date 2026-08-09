@@ -5,6 +5,31 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.52
+
+**The first real multi-night export fixed four things it exposed.**
+
+- **Save no longer freezes the window.** An LRGB export is up to four plate
+  solves plus hundreds of megabytes of writes -- and the Gaia service was
+  measured taking 114 seconds on a slow day. All of it now runs on its own
+  thread with live status; the button reads "Saving..." until it is done.
+  Network fetches also carry timeouts, so a stuck service can no longer hang
+  a save indefinitely.
+- **An LRGB save writes every per-filter master again.** R, G and B were
+  skipped when a colour master existed, on the theory that they were "inside"
+  it -- but the RGB's channels are cropped, registered and background-shifted
+  copies. Flux calibration (SPFC) wants each filter's original grid with its
+  own plate solution, and got nothing.
+- **The header now tells the truth about multi-night calibration.** A grouped
+  run wrote "master dark not used, master flat not used" while both were
+  applied to every night -- alarming, and false. It now reads APPLIED and
+  names the number of nights.
+- The manual states the naming rule explicitly:
+a night's flat (and dark, and bias, when kept per night) is matched by a
+subfolder with EXACTLY the same name as the Lights subfolder, and frames
+directly in the calibration folder are the shared fallback for nights
+without one. Both languages.
+
 ## 1.12.51
 
 **Fix: "no frames to analyze" on a multi-night filter batch.**
