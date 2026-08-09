@@ -5,6 +5,24 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.41
+
+**The Consistency slider now drives the mechanism that was measured to help:
+a one-sided cap on star width. The symmetric band is gone.**
+
+The old band dropped the softest AND the unusually sharp frames, on the theory
+that a stack wants frames of one width. Measured on the same stars across
+three filter masters, that theory lost: the band made two of the three masters
+worse, while a one-sided cap -- drop only what is wider than the session
+allows, never anything sharp -- improved all three. The slider keeps its
+strength scale (higher = stricter) and its advice line now states the cap in
+pixels and the exact number of frames your setting keeps.
+
+On a drifting session the orange warning now says the honest thing: leave
+Consistency off and trust the automatic depth/sharpness report, because
+per-frame readings can invert -- the frames that read sharpest can stack
+worst -- and only finished masters cannot be fooled.
+
 ## 1.12.40
 
 **The result panel now shows the exposure: per frame, and the whole stack's
