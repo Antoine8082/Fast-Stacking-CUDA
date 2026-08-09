@@ -45,7 +45,9 @@ Chaque section ci-dessous est également traduite.*
 
 ## What it does
 
-Point it at a folder of raw CFA lights (plus optional darks/flats or master dark/flat), press
+Point it at a folder of raw CFA lights — FITS, XISF, TIFF, or your camera's own
+RAW files (Canon CR2/CR3, Nikon NEF, Sony ARW, DNG) — plus optional
+darks/flats/biases or finished masters, press
 **Stack**, and it produces a deep, linear, 32-bit master with full metadata:
 calibrate → cosmetic → RCD debayer → register (sub-pixel) → local normalize →
 inverse-variance weighted, robustly-rejected integration → optional drizzle,
@@ -56,8 +58,10 @@ RAM and VRAM **flat** no matter how many frames you stack (up to 10,000) — a
 
 ### Ce que fait le logiciel
 
-Indiquez-lui un dossier de poses CFA brutes (plus, en option, darks/flats
-ou dark/flat maîtres), appuyez sur **Stack**, et il produit un maître linéaire 32 bits,
+Indiquez-lui un dossier de poses CFA brutes — FITS, XISF, TIFF, ou les fichiers
+RAW de votre appareil (Canon CR2/CR3, Nikon NEF, Sony ARW, DNG) — plus, en
+option, darks/flats/biases ou maîtres déjà prêts, appuyez sur **Stack**, et il
+produit un maître linéaire 32 bits,
 profond et complet en métadonnées : calibration → cosmétique → dématriçage RCD →
 alignement (précision inférieure au pixel) → normalisation locale → intégration
 pondérée par l'inverse de la variance avec rejet robuste → drizzle optionnel,
@@ -72,12 +76,13 @@ d'utilisation du GPU, à mémoire constante.
 Tick **Mono / LRGB frames** and nothing is demosaiced: the master stays a single
 channel at full sensor resolution.
 
-Tick **LRGB batch** as well and every filter is stacked in one press, writing
-`<name>_R.fits`, `<name>_G.fits`, `<name>_B.fits` (and `_L` when you shoot
-luminance). Choose how your frames are organised:
+A mono run **is** a filter batch — there is no second switch. Every filter you
+give it is stacked in one press, writing `<name>_R.fits`, `<name>_G.fits`,
+`<name>_B.fits` (and `_L` when you shoot luminance). Choose how your frames are
+organised:
 
-- **A folder per filter** — one lights folder and one flat per filter, with a
-  single shared Darks row. Darks do not depend on the filter; flats do, because
+- **A folder per filter** — one lights folder and one flat per filter, plus a
+  shared Darks row and a per-filter Darks row for narrowband. Darks do not depend on the filter; flats do, because
   dust shadows and vignetting move with it.
 - **One folder, split by FITS `FILTER` header** — for a session captured
   straight into a single directory. Each frame's `FILTER` card decides its
@@ -87,8 +92,8 @@ luminance). Choose how your frames are organised:
   guessed** — silently treating Ha as red would give you a plausible, wrong
   image.
 
-Tick **Combine to RGB** and the finished masters are registered onto a common
-frame and written as one colour image `<name>_RGB.fits`. L is applied as
+When R, G and B are present the finished masters are also registered onto a
+common frame and written as one colour image `<name>_RGB.fits`. L is applied as
 luminance when present. Channel backgrounds are matched by offset, the edges
 where the channels do not overlap are trimmed, and the per-channel FWHM is
 reported so you are told when the channels differ in sharpness. **The result is
@@ -106,11 +111,12 @@ be about three times taller for the same video memory.
 Cochez **Mono / LRGB frames** : plus aucun dématriçage, le maître reste en un
 seul canal à la pleine résolution du capteur.
 
-Cochez également **LRGB batch** et tous les filtres sont empilés en une seule
-fois, produisant `<nom>_R.fits`, `<nom>_G.fits`, `<nom>_B.fits` (et `_L` si vous
-photographiez la luminance). Choisissez l'organisation de vos fichiers :
+Un run mono **est** un lot de filtres — il n'y a pas de second interrupteur.
+Tous les filtres que vous fournissez sont empilés en une seule fois, produisant
+`<nom>_R.fits`, `<nom>_G.fits`, `<nom>_B.fits` (et `_L` si vous photographiez la
+luminance). Choisissez l'organisation de vos fichiers :
 
-- **Un dossier par filtre** — un dossier de poses et un flat par filtre, avec une
+- **Un dossier par filtre** — un dossier de poses et un flat par filtre, plus une
   seule ligne Darks partagée. Les darks ne dépendent pas du filtre ; les flats
   si, car les poussières et le vignettage suivent le filtre.
 - **Un seul dossier, réparti par l'en-tête FITS `FILTER`** — pour une session
@@ -121,8 +127,8 @@ photographiez la luminance). Choisissez l'organisation de vos fichiers :
   filtre non reconnu est **signalé, jamais deviné** : traiter silencieusement du
   Ha comme du rouge donnerait une image plausible et fausse.
 
-Cochez **Combine to RGB** et les maîtres obtenus sont alignés sur une référence
-commune puis écrits en une seule image couleur `<nom>_RGB.fits`. La luminance est
+Quand R, V et B sont présents, les maîtres obtenus sont aussi alignés sur une
+référence commune puis écrits en une seule image couleur `<nom>_RGB.fits`. La luminance est
 appliquée lorsqu'elle existe. Les fonds de ciel sont ajustés par décalage, les
 bords où les canaux ne se recouvrent pas sont rognés, et la FWHM de chaque canal
 est indiquée afin de vous avertir si leur netteté diffère. **Le résultat est
@@ -333,13 +339,16 @@ trop petites pour justifier la mise en place.
 
 ## Updates
 
-**Check for updates** in the program compares your version with the latest
-release and updates the executable in place. **Your license is preserved.**
+FS-CUDA checks for a newer release at startup. When there is one it shows what
+changed and asks before doing anything; accept and it replaces the executable in
+place. **Your license and settings are preserved.**
 
 ### Mises à jour
 
-**Check for updates** dans le programme compare votre version à la dernière
-publiée et met à jour l'exécutable sur place. **Votre licence est conservée.**
+FS-CUDA vérifie au démarrage s'il existe une version plus récente. Le cas
+échéant, il montre ce qui a changé et demande avant d'agir ; acceptez et il
+remplace l'exécutable sur place. **Votre licence et vos réglages sont
+conservés.**
 
 ## Support
 

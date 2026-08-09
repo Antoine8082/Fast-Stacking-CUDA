@@ -5,6 +5,22 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.46
+
+**The built-in manual is up to date again.**
+
+An audit compared every line of the manual, every tooltip and the project page
+against what the program actually does. The tooltips came out clean. The manual
+had drifted in fifteen places, all now corrected in both languages: it still
+described sliders that no longer exist, an LRGB batch checkbox that became
+automatic, a "fully covered" Autocrop that is really 75 percent coverage, two
+rejection modes where there are three, one frame-selection mode where there are
+three, and stack times about five times slower than the program now achieves.
+It also gained what it was missing: camera RAW files as input, the Biases
+folder, the exposure and total integration time on the result panel, the
+NCOMBINE and EXPTOTAL header keywords, and the depth/sharpness report with its
+_block file.
+
 ## 1.12.45
 
 Internal maintenance. No change to stacking, calibration or the saved master.
