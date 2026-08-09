@@ -5,6 +5,28 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.56
+
+**Filter batches get the judged registration and the trade report -- and the
+per-night report now ends with a plain suggestion.**
+
+Mono/LRGB batches were the one path still stacking each filter with a single
+unjudged registration model and no depth/sharpness report. Each filter now
+runs the same two-model judgement and trade measurement an OSC stack gets
+(cheap: the filter's frames are read and measured once and shared across
+every pass), and a sharper measured block is saved as <name>_R_block.fits
+beside the master.
+
+When a night measures as a real cost, the per-night report now finishes with
+a SUGGESTION line naming the exact subfolder to move out for the sharper
+master -- or keep for the depth; both numbers stay above it. On the real
+9-night project that built this, all three filters independently named the
+same night (R -2.0%, G -1.1%, B -2.9% of star core).
+
+Also tried and rejected the same day: prefetching the next filter's files
+through the OS cache measured 109.0 vs 109.3 s -- no gain; the batch is
+GPU-bound once the cache is warm. Removed rather than shipped dormant.
+
 ## 1.12.55
 
 **The per-night report: what each night really contributed.**
