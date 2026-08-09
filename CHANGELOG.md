@@ -5,6 +5,17 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.42
+
+**"Match channel sharpness" is removed.**
+
+It never sharpened anything: it blurred the sharper colour channels out to the
+widest one, trading real resolution for cleaner star colour. The channels now
+always keep their full detail, and the combine still warns when they differ
+enough to put a coloured halo on bright stars -- that halo is the data (filters
+shot in different seeing) and is best handled in processing, where it can be
+done with masks and without giving up detail everywhere else.
+
 ## 1.12.41
 
 **The Consistency slider now drives the mechanism that was measured to help:
