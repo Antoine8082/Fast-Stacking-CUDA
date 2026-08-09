@@ -5,6 +5,23 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.48
+
+**Stacking is about 20% faster. The master is byte-identical.**
+
+A stack has always run its read-and-measure phase more than once: the two
+registration passes each read every light from disk and re-detected its stars,
+and the depth/sharpness report did it a third time on the nights it fires --
+identical work, repeated. The passes now share it: the first pass keeps the
+raw frames and the measurements, the later passes reuse them.
+
+Measured on 200 real frames of 3008x3008: 22.8 s to 18.2 s, and the saving
+grows with the stack (the shared phase is ~48 s of a 1000-frame run, paid up
+to three times before). The output cannot change by construction -- the later
+passes now read the same numbers the first pass produced instead of recomputing
+them -- and this is verified: masters byte-identical on real data and in a new
+permanent test.
+
 ## 1.12.47
 
 The manual and a tooltip disagreed about when Defect fix stopped costing time.
