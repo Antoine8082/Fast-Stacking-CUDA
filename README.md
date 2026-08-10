@@ -55,7 +55,7 @@ Press
 calibrate → cosmetic → RCD debayer → register (sub-pixel) → local normalize →
 inverse-variance weighted, robustly-rejected integration → optional drizzle,
 autocrop, RGB align and built-in Gaia plate solving. The fused GPU engine holds
-RAM and VRAM **flat** no matter how many frames you stack (up to 10,000) — a
+RAM and VRAM **flat** no matter how many frames you stack (up to 50,000) — a
 1089-frame run measured 62% GPU utilisation with steady memory.
 
 
@@ -73,7 +73,7 @@ alignement (précision inférieure au pixel) → normalisation locale → intég
 pondérée par l'inverse de la variance avec rejet robuste → drizzle optionnel,
 rognage automatique, alignement RVB et astrométrie Gaia intégrée. Le moteur GPU
 fusionné garde une consommation mémoire **stable** quel que soit le nombre
-d'images empilées (jusqu'à 10 000) — un traitement de 1089 poses a mesuré 62 %
+d'images empilées (jusqu'à 50 000) — un traitement de 1089 poses a mesuré 62 %
 d'utilisation du GPU, à mémoire constante.
 
 

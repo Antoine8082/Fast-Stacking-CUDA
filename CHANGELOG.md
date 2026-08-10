@@ -5,6 +5,22 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.58
+
+**The frame cap rises from 10,000 to 50,000.**
+
+SER input makes 5-second sessions ordinary, and one 4-hour night at 5 s is
+already ~2,900 subs -- ten nights blew straight past the old cap. The limit
+was a tested envelope, not physics; the real ceilings behind it are honest
+and remain: GESD rejection tops out below 60,000 frames by construction, and
+a small GPU may refuse a huge stack with "too many frames for this VRAM",
+which falls back to the streaming engine. RAM stays flat regardless -- raw
+frames spill to disk as they always have.
+
+Proven end to end at 12,000 frames from a single SER container: read,
+measured, both registration models built and judged, integrated -- with
+noise falling exactly as the square root of the frame count predicts.
+
 ## 1.12.57
 
 **SER videos stack natively.**
