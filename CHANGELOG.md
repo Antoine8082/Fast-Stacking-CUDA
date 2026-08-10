@@ -5,6 +5,26 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.57
+
+**SER videos stack natively.**
+
+A `.ser` capture (SharpCap, FireCapture) counts as all of its frames: put it
+in the Lights folder -- or a whole folder of them, or night subfolders of
+them -- and every frame registers, weights and integrates exactly as a
+folder of FITS subs would. Built for short-exposure deep sky, where one
+video is thousands of subs. SER darks and flats work the same way; mono and
+Bayer videos are supported, 8..16 bit; RGB (pre-debayered) video is refused
+with a clear message, like every debayered light.
+
+A SER file carries no exposure card. When the video has its timestamp
+trailer, the exposure is estimated from the spacing of the frames and
+labelled as an estimate in the saved header; without one, the Result panel
+simply shows no exposure line.
+
+Verified in a permanent test: the same pixels through the SER path and
+through FITS files build byte-for-byte the same master.
+
 ## 1.12.56
 
 **Filter batches get the judged registration and the trade report -- and the
