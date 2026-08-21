@@ -5,6 +5,13 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.60
+
+Two explanatory lines removed from the monochrome panel -- "One lights folder
+and one flat per filter." and "R+G+B are combined into one colour master".
+The filter rows underneath already say the first, and the second described
+something that simply happens. Less to read, nothing lost.
+
 ## 1.12.59
 
 **SuperPixel no longer closes the program -- and a second bug it was hiding.**
