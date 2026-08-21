@@ -5,6 +5,38 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.59
+
+**SuperPixel no longer closes the program -- and a second bug it was hiding.**
+
+SuperPixel together with Normalize or Reject trails crashed FS-CUDA with no
+message. Both pre-passes built their reference frame at OUTPUT size and then
+filled it with the RAW frame: under SuperPixel that is four times too much
+data for the buffer. RCD could never show it, because there the two sizes are
+the same. Fixing the crash uncovered a quieter fault underneath: both sparse
+samplers handed raw geometry to a routine that reads the debayered image, so
+SuperPixel masters were normalized from the wrong rows. Three permanent tests
+now hold SuperPixel byte-identical to the reference engine, with trails and
+normalization on.
+
+**A folder now means that folder and everything under it.**
+
+Lights, Darks, Flats and Biases are all searched recursively, so a capture
+tree -- SharpCap writes <target>/<date>/Capture/<time>/rawframes -- works when
+you point at any level above the frames. What sits directly in the folder you
+picked is taken as you gave it; what the search finds deeper is checked first
+and skipped if it is calibration, an already-stacked master, or a
+floating-point result, so selecting a whole session never stacks your darks,
+flats or a previous run's output.
+
+**One way to organise a filter batch, not two.**
+
+"One folder, split by FITS FILTER header" is gone; a folder per filter is all
+there is. Recursion makes it enough on its own -- a filter's folder can hold
+night subfolders and resolve itself -- and one clear rule beats two the user
+has to choose between. The command line keeps --lrgb-auto for a folder that
+genuinely mixes filters.
+
 ## 1.12.58
 
 **The frame cap rises from 10,000 to 50,000.**
