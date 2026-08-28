@@ -5,6 +5,24 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.61
+
+**Biases for monochrome and LRGB -- and the bias was being thrown away.**
+
+The monochrome panel had no Biases row: Lights, Darks and Flats per filter,
+and nothing for the bias. It has one now, shared by every filter, because a
+bias is a zero-length read fixed by gain and offset alone -- it depends on
+neither the filter nor the exposure, which is the same reason Darks Light is
+shared while the narrowband darks are not. Session subfolders inside it match
+by name like every other calibration folder.
+
+Two faults came with the missing row. The batch worker built a job per filter
+and copied the dark but not the bias, so a bias never reached the stack at
+all. And the colour panel's Biases field was feeding monochrome runs from a
+row that was not on screen -- an invisible control changing a result. Both
+fixed: the row is drawn where it applies, and the bias now travels with the
+filter it belongs to.
+
 ## 1.12.60
 
 Two explanatory lines removed from the monochrome panel -- "One lights folder
