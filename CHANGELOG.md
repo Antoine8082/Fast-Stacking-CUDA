@@ -5,6 +5,23 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.62
+
+**Default stacks are 27% faster. The master is byte-identical.**
+
+Every default run builds two complete masters -- one per alignment model --
+only to keep the sharper one. On 1089 frames that second master was 44% of the
+run, and on that session it decided a 0.09% tie. Stacks of 300 frames or more
+now judge the two models on an evenly spaced 128-frame probe, then build only
+the winner at full depth.
+
+Validated before it became the default: on nine datasets (colour and mono, 74
+to 1089 frames, six targets) the probe reached the same verdict as the full
+comparison every time -- 22 out of 22 -- including both sets where the
+quadratic model genuinely wins. Measured on 1089 frames: 226 s to 166 s, with
+the saved master identical pixel for pixel. Smaller stacks keep the full
+comparison, which is quick for them.
+
 ## 1.12.61
 
 **Biases for monochrome and LRGB -- and the bias was being thrown away.**
