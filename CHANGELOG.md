@@ -5,6 +5,32 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.63
+
+**Two quality faults fixed -- both found by checking an outside review.**
+
+**Per-pixel weight is gone, and it was costing you signal.** It weighted
+every pixel by a noise estimate taken from that same pixel's reading, so a
+reading that happened to be low counted for more. The stack came out biased
+low: measured on two sessions, it removed 5 to 7% of the real signal in stars
+and nebula, in every colour, and the matched-star SNR was 5% lower with it on
+(M57 1089 x 5 s and M27 1193 x 10 s). It was on by default. The option is
+removed; weighting stays per frame (Noise or PSF signal), and a setting saved
+with it ticked is simply ignored.
+
+**Colour sessions without flats were losing up to two thirds of their
+signal-to-noise.** The RCD debayer rebuilds red and blue as a ratio to green.
+On frames calibrated without a flat, the colour channels keep their raw
+imbalance and the dark-subtracted sky sits close to zero, where that ratio
+turns noise into wild values. On M57 (740 x 3 s, darks but no flats) the
+master's star SNR goes from 157 to 421 and its pixel noise drops 2.5x; the
+same night's 1089 frames stacked without their flat gain 5%. Masters made
+WITH a flat are unchanged, byte for byte: there the plain ratio measured
+slightly better, so it is kept.
+
+Also in the manual: dark flats go in the Biases row (it is only ever
+subtracted from the flats).
+
 ## 1.12.62
 
 **Default stacks are 27% faster. The master is byte-identical.**
