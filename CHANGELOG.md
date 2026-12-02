@@ -5,6 +5,24 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.12.64
+
+**Consistency now judges each filter on its own in a mono/LRGB batch.**
+
+Filters do not share a star width: blue is usually the softest, luminance the
+sharpest. The Consistency cap was computed over every filter of a batch pooled
+together, so it cut blue frames for being blue and let luminance off lightly.
+Measured on M20 at strength 8: the pooled cap dropped 31 of 126 blue frames
+(25%) and 6 of 100 luminance frames; judged per filter it drops 13 and 16 --
+the frames that are actually wide FOR THAT FILTER. The line under the slider
+now shows one cap per filter, tagged [L], [R], [G], [B].
+
+The drift warning had the same fault. A batch's frames are listed filter after
+filter, so a softer blue channel at the end read as a session "drifting
+softer". It now reads each filter's own sequence and names the filter.
+
+A single colour stack is unchanged.
+
 ## 1.12.63
 
 **Two quality faults fixed -- both found by checking an outside review.**

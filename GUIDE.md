@@ -446,6 +446,16 @@ the ones that disagree before averaging.
 - **Manual (review)** — opens a table of every frame with its measurements
   (stars, FWHM, roundness) so you can untick the ones you do not want.
 
+**Consistency** *(off by default)* drops the frames whose stars are wider than
+the session allows. It does the same job as an FWHM threshold in the review
+table, but sets the limit for you, from each session's own frames (its median
+star width plus a margin), so the same strength suits a good night and a poor
+one. In a mono/LRGB batch the limit is set **per filter**, because filters do
+not share a star width; a single typed FWHM value applies to all of them and
+can remove a whole channel. Leave it off unless a few frames are clearly
+wrecked: per-frame star widths can mislead on a drifting session, and the
+automatic depth/sharpness report (§5) judges the finished masters instead.
+
 ---
 
 ## 4. Sampling, binning and drizzle
@@ -1093,6 +1103,18 @@ Pour chaque pixel de sortie, la pile contient un échantillon par image ; le rej
   votre dernière revue, sans s'arrêter pour demander.
 - **Manual (review)** — ouvre un tableau de toutes les images avec leurs mesures
   (étoiles, FWHM, rondeur) pour décocher celles que vous ne voulez pas.
+
+**Consistency** *(désactivé par défaut)* écarte les images dont les étoiles
+sont plus larges que la session ne le permet. Il fait le même travail qu'un
+seuil de FWHM dans le tableau de revue, mais fixe la limite lui-même, à partir
+des images de chaque session (largeur d'étoile médiane plus une marge) : la
+même force convient à une bonne nuit comme à une mauvaise. Dans un lot
+mono/LRVB, la limite est fixée **par filtre**, car les filtres n'ont pas la
+même largeur d'étoile ; une valeur de FWHM saisie s'applique à tous et peut
+supprimer un canal entier. Laissez-le désactivé sauf si quelques images sont
+nettement ratées : la largeur d'étoile par image peut tromper sur une session
+qui dérive, et le rapport profondeur/netteté automatique (§5) juge les maîtres
+terminés.
 
 ---
 
