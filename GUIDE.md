@@ -8,7 +8,7 @@
 > FS-CUDA is free to try for **10 full exports**. A donation of **at least
 > 2 EUR** unlocks it permanently on your machine: no startup screen, no
 > watermark, and the full Phase-2 quality engine (Normalize, Autocrop, RGB
-> align, per-pixel weighting, Reject trails, Drizzle).
+> align, Reject trails, Drizzle).
 > After donating, open **Enter license**, copy your **Machine ID**, and send it
 > with your PayPal email to **fscuda8082@gmail.com** to receive your key.
 >
@@ -23,7 +23,7 @@
 > FS-CUDA est libre d'essai pendant **10 exports complets**. Un don d'**au moins
 > 2 EUR** le déverrouille définitivement sur votre machine : plus d'écran de
 > démarrage, plus de filigrane, et le moteur de qualité Phase 2 au complet
-> (Normalize, Autocrop, RGB align, pondération par pixel, Reject trails,
+> (Normalize, Autocrop, RGB align, Reject trails,
 > Drizzle).
 > Après votre don, ouvrez **Enter license**, copiez votre **Machine ID** et
 > envoyez-le avec l'adresse e-mail de votre PayPal à **fscuda8082@gmail.com**
@@ -72,13 +72,75 @@ processing afterwards.
 
 ### Preparing your frames
 
-- **Lights** — your subs of the target. Raw CFA FITS (`.fits` / `.fit`) straight
-  from the camera. **Do not debayer them first.**
+- **Lights** — your subs of the target, as they came off the camera. Raw CFA
+  FITS (`.fits`, `.fit`, `.fts`), XISF, TIFF, your camera's own RAW files
+  (`.cr2`, `.cr3`, `.nef`, `.arw`, `.dng`, `.orf`, `.rw2`, `.pef`), or **SER
+  videos** (`.ser`) — each video counts as all of its frames, so a
+  short-exposure capture saved as one file stacks like a folder of subs.
+  A SER carries no exposure card; when it has timestamps the exposure is
+  estimated from them and labelled as an estimate. RGB (pre-debayered) SER
+  is refused, like every debayered light.
+  **Do not debayer them first.** The master is always written as FITS.
 - **Darks** *(optional)* — same exposure, gain and temperature as the lights.
 - **Flats** *(optional)* — for vignetting and dust shadows.
+- **Biases** *(optional)* — the shortest exposure your camera can take, with the
+  lens capped. Subtracted from the flat so the vignette correction is computed
+  on real signal: on dim flats that matters enormously (measured on one DSLR
+  session, a 43% corner-to-centre gradient in the master became 5%). If you give
+  no dark at all, the bias is used as the dark — which is what a bias is. When
+  your darks match your lights, the lights themselves are untouched: a matched
+  dark already contains the bias.
 
-Each of the three accepts **either a folder of raw frames** — FS-CUDA builds the
+  **Dark flats go in this row too.** A dark flat (same exposure and gain as the
+  flats, lens capped) is a bias plus the flats' own dark current, which is
+  exactly what this row subtracts from the flats -- and only from the flats.
+  With short flats (0.25 s, measured) they brought no improvement over none at all.
+
+Each of the four accepts **either a folder of raw frames** — FS-CUDA builds the
 master for you — **or a single master FITS** you already made.
+
+**A folder means that folder and everything under it.** Subfolders are searched
+too, however deep, so you can point Lights at a capture tree
+(`M57/2026-05-27/Capture/02_07_15/rawframes`) from any level above the frames.
+What sits directly in the folder you picked is taken as you gave it; what the
+search *finds* below is checked first, and skipped when it is calibration
+(`IMAGETYP`), an already-stacked master (`NCOMBINE`) or a floating-point
+result — so pointing Lights at a whole session never stacks your darks, flats
+or a previous run's output.
+
+**A target shot across several nights?** Give Lights a folder whose
+*subfolders* are the nights, and every night is calibrated with its own
+masters before everything integrates as **one stack** — full cross-night
+rejection and weighting, deeper than combining finished masters ever gets:
+
+    M104/lights/2026-04-12/   <- one subfolder per night
+    M104/flats/2026-04-12/    <- matching name = that night's flat
+    M104/darks/               <- frames directly in the folder = shared
+
+**The subfolder names must match exactly.** A night's flat is found only in
+a Flats subfolder with the **same name** as the Lights subfolder — `04-16`
+under Lights pairs with `04-16` under Flats, never with `04_16` or `16-04`.
+The same rule applies to Darks and Biases when you keep one per night. A
+folder with no matching name contributes nothing to that night: frames
+sitting directly in the Darks/Flats/Biases folder are the shared fallback
+used by every night that has no subfolder of its own.
+The status line lists what was found before the stack spends your time.
+**Monochrome batches too:** each filter's Lights folder may hold night
+subfolders, with that filter's Flat folder matched night by night the same
+way — a whole multi-night LRGB project stacks in one press.
+
+**The per-night report.** A multi-night run also reports what each night
+contributed: frames and median star width per night, always, for free. A
+night whose width stands apart from the rest is marked *(suspect)* and
+measured properly — a second master is built without it (cheap: the frames
+are already read and measured) and the star profile of **both finished
+masters** decides. "without 04-23: core −2.0%, noise +4.6% — the full stack
+is SOFTER; consider the trade" is a real choice put in your hands; nothing
+is ever dropped silently, and when a night measures as a real cost the
+report ends with a plain **SUGGESTION** line naming the exact subfolder to
+move out if you choose sharpness. The verdict often defends the soft night: the
+noise weighting already discounts its frames, so the full stack usually
+keeps its sharpness AND its depth — which no per-frame number can tell you.
 
 **Monochrome camera?** Tick **Mono / LRGB frames** and the frames are taken as
 single-channel, with no debayering. One press can stack every filter of a session
@@ -101,6 +163,9 @@ and combine them into colour — see *Monochrome cameras and LRGB* in §3.
 
 **Nothing reaches the disk until you press Save FITS.**
 
+Save writes your master, and beside it `<name>_block.fits` on the nights that
+earn one — see *The depth/sharpness report* in §5.
+
 ---
 
 ## 3. Every option explained
@@ -117,8 +182,10 @@ moonlight drags a gradient into the master and corrupts the outlier rejection.
 *Leave on.*
 
 **Autocrop** — registered frames never overlap perfectly, leaving a ragged
-low-coverage border. This trims to the fully covered rectangle. *Leave on;* turn
-it off to keep the whole field including edges.
+low-coverage border. This trims to the largest rectangle where at least the
+**coverage percentage** of frames contributed (75% by default, adjustable beside
+the box). *Off by default;* turn it on to lose the ragged edge, leave it off to
+keep the whole field.
 
 **RGB align** — corrects small shifts between the red, green and blue channels,
 mostly from atmospheric dispersion at low altitude. *Leave on.*
@@ -126,7 +193,7 @@ mostly from atmospheric dispersion at low altitude. *Leave on.*
 **Defect fix** — repairs entire dead or hot columns and rows, which cosmetic
 repair cannot fix because the whole neighbourhood is bad. *On by default.* It only acts on a line that stands far out from
 its neighbours, so on a clean sensor it changes nothing at all — measured on a
-107-frame set, not one pixel of 49 million moved. Since 1.11.9 it also no longer
+107-frame set, not one pixel of 49 million moved. Since 1.11.16 it also no longer
 slows the stack down.
 
 **Reject trails** — finds satellite and aircraft trails and removes them. It
@@ -135,7 +202,7 @@ the affected samples are dropped from that one frame and the other frames supply
 those pixels instead. Nothing is invented, and **no frame is lost** — on a real
 38-frame set this discarded 18,608 pixels instead of three whole subs, about
 2,600× less data for the same trails removed, and recovered 11 stars in the
-master. *Leave on.*
+master. *On by default.*
 
 Four things keep it from removing what you want to keep:
 
@@ -161,9 +228,11 @@ zero; that line is the one that tells you trail rejection did anything. If the
 number looks large for your sky, inspect the master along those lines before
 trusting it.
 
-**Per-pixel weight** — instead of one weight per frame, weights each pixel by its
-own expected noise (from sensor gain and read noise). Slightly deeper faint
-detail. *Leave on.*
+**Per-pixel weight** — *removed in 1.12.63.* It weighted each pixel by a noise
+estimate taken from that same pixel's reading, so readings that happened to be
+low counted more and the stack came out biased: measured, it cost 5.5% star SNR
+on a 1089 x 5 s session and 5.2% on a 1193 x 10 s one. Weighting stays per frame
+(Noise or PSF signal).
 
 **Drizzle 2x** — reconstructs on a 2× finer grid by dropping each input pixel
 onto the output canvas instead of interpolating. **Only works if your subs were
@@ -193,10 +262,9 @@ Debayer and Bayer-pattern controls disappear because they mean nothing here.
 Cosmetic repair automatically switches to comparing each pixel with its eight
 immediate neighbours instead of the same-colour neighbours a mosaic requires.
 
-Two further options appear.
-
-**LRGB batch** stacks every filter in one press. You get a row for each; leave a
-row empty for a filter you did not shoot.
+A mono run **is** a filter batch — there is no separate switch. You get a folder
+row for each filter; leave a row empty for a filter you did not shoot, and every
+filter you filled is stacked in one press.
 
 Red, green and blue are then **combined into one colour master automatically** —
 there is no option, because the combine needs all three and tells you when they
@@ -213,28 +281,23 @@ facts, and there is no single correct mapping from three narrowband filters to
 three colour channels. Choosing one here would bury a decision you cannot see.
 You get the masters; the palette is your processing software's job.
 
-Tell it how your frames are organised:
+Give each filter its own Lights folder and its own Flat. Flats are per filter
+because dust shadows and vignetting move with the filter; leave a row empty for
+a filter you did not shoot. Every folder is searched **recursively**, so a
+filter's folder may hold night subfolders — or a deeper capture tree — and
+still resolves by itself.
 
-- **A folder per filter** — one Lights folder and one Flat per filter. Flats are
-  per filter because dust shadows and vignetting move with the filter. Leave a
-  row empty for a filter you did not shoot.
+**Darks Light** serves L, R, G and B, which are normally the same exposure.
+**Darks Ha**, **Darks OIII** and **Darks SII** are separate because narrowband
+usually is not: 300 s or 600 s subs against 120 s for broadband is ordinary,
+and a dark only cancels the sensor's signal for the *same* exposure. Using a
+120 s dark on a 300 s sub leaves most of the dark current in the master.
+Leave a narrowband Darks row empty and that filter falls back to Darks Light.
 
-  **Darks Light** serves L, R, G and B, which are normally the same exposure.
-  **Darks Ha**, **Darks OIII** and **Darks SII** are separate because narrowband
-  usually is not: 300 s or 600 s subs against 120 s for broadband is ordinary,
-  and a dark only cancels the sensor's signal for the *same* exposure. Using a
-  120 s dark on a 300 s sub leaves most of the dark current in the master.
-  Leave a narrowband Darks row empty and that filter falls back to Darks Light.
-- **One folder, split by FITS FILTER header** — for a session captured straight
-  into a single directory. Each frame's `FILTER` card decides its channel, and
-  the folder is searched recursively, so per-filter subfolders work here too.
-  Frames marked as darks, flats or bias by `IMAGETYP` are skipped, so pointing
-  Lights at the whole session folder does not stack your calibration frames.
-
-  Press **Scan filters** to see the split before committing to a long run. It
-  reads only headers, so it answers immediately even for hundreds of frames.
-  Anything with no recognisable filter is **reported in amber, never guessed** —
-  silently treating Ha as red would give you a plausible and wrong image.
+**Biases** is one row for every filter. A bias is a zero-length read, fixed by
+gain and offset alone, so it depends on neither the filter nor the exposure —
+the same reason Darks Light is shared. Session subfolders inside it match by
+name exactly as the others do.
 
 The combine registers the finished masters onto a common frame. Luminance is the
 reference when present; otherwise green, because it has the most stars and so
@@ -361,6 +424,10 @@ the ones that disagree before averaging.
 - **GESD** — Generalized Extreme Studentized Deviate. A stricter test, genuinely
   better **only on small stacks (below roughly 25 frames)**. Slower, and no
   advantage on big ones.
+- **Linear fit** — fits a line through each pixel's samples and clips what sits
+  far off it. Built for sessions whose sky level ramps through the night; it
+  costs depth wherever the sky is steady, so reach for it only when a gradient
+  is the problem you actually have.
 
 ### Weighting — how much each frame counts
 
@@ -373,6 +440,9 @@ the ones that disagree before averaging.
 
 ### Frame selection
 
+- **Off** — every frame is stacked.
+- **Auto (last filters)** *(default)* — reapplies the filters you last used in
+  the review table, without stopping to ask.
 - **Manual (review)** — opens a table of every frame with its measurements
   (stars, FWHM, roundness) so you can untick the ones you do not want.
 
@@ -438,19 +508,38 @@ because it does several of them at once rather than one after another.
 **Abort** stops at the next safe point. With *Resume after interruption* on,
 pressing **Stack** again continues rather than restarting.
 
-Typical durations at full quality on a modern laptop GPU: about **1½ minutes for
-200 frames**, about **14 minutes for 1000+**.
+Typical durations on a modern laptop GPU (RTX 5070, 1089 frames of 3008×3008):
+about **2 minutes** for a single pass, about **3 minutes** with the defaults
+(166 s measured), which judge both alignment models on a 128-frame probe and add
+the depth/sharpness pass when the session calls for one.
 
 | Result field | Meaning |
 |---|---|
 | **Stacked / Rejected** | Frames used, and frames dropped as unusable |
+| **Exposure / Total** | Seconds per frame, and the whole stack's integration time. Filters shot at different exposures read *mixed*, and only the total is given |
 | **Stars** | Stars detected in the master — more means deeper |
 | **FWHM** | Star width in pixels — lower is sharper |
 | **Noise** | Background noise — lower is cleaner |
 | **Master** | Final pixel dimensions (2× your sensor when drizzling) |
 
-The **Shadows** and **Midtones** sliders change the on-screen stretch only, never
-the saved data. **Reset STF** puts them back.
+The saved file carries the same figures as proper header keywords: `NCOMBINE`
+(frames stacked) and `EXPTOTAL` (summed exposure in seconds). `EXPTIME` stays
+the per-frame value, because photometry tools calibrate against it.
+
+#### The depth/sharpness report
+
+When a session's character changes partway through — focus or seeing drifting —
+the full stack is deeper but softer than a stack of only the steady part, and
+that is a preference no measurement can settle for you. So FS-CUDA measures it
+instead of guessing: it finds the boundary from the per-frame data, stacks the
+frames before it as a second master, fits the star profile of **both finished
+masters**, and reports both numbers in the Result panel. If the block master
+measured sharper it is saved next to yours as `<name>_block.fits`, so you choose
+with both files in hand. On a steady session it detects nothing, costs nothing,
+and says so.
+
+The on-screen stretch is automatic and fixed. It changes what you see, never the
+saved data.
 
 ---
 
@@ -462,10 +551,18 @@ why it never appears in the progress bar.
 1. Tick **Plate solve**.
 2. Type the target in **Target** and press **Search** — or leave it blank if your
    FITS headers already contain RA/DEC.
-3. Check **Focal (mm)** and **Pixel (um)**. They are filled in from the finished
-   master's own header (`FOCALLEN` and `XPIXSZ`, which your capture software
-   writes), so normally there is nothing to do here.
+3. Check **Focal (mm)** and **Pixel (um)**. Empty boxes are filled from the
+   master's own header (`FOCALLEN` and `XPIXSZ`, which capture software writes,
+   and which FS-CUDA fills in for the common DSLR models when you stack camera
+   RAW). A DSLR on a telescope reports no focal length — type it once and it is
+   remembered. If the header disagrees with the boxes, an orange line says so.
 4. Press **Save FITS**.
+
+> **Using PixInsight's SPFC afterwards?** Run **ImageSolver** on the master
+> first. FS-CUDA's solution is correct and portable — PI's own solver agrees
+> with it to 0.1% — but PI's spectrophotometry only trusts a solution its own
+> ImageSolver has written into the view, and fails with "0 samples" without
+> one. Seeded by our header it converges in seconds.
 
 FS-CUDA downloads a Gaia star catalogue for that patch of sky, matches it against
 the stars in your master, and writes WCS coordinates into the file. The status
@@ -489,8 +586,9 @@ difficult.
 
 ## 7. Updates, licence and settings
 
-- **Check for updates** compares your version with the latest release and updates
-  the program in place. **Your licence is preserved.**
+- FS-CUDA checks for a newer version at startup. When there is one it shows what
+  changed and asks before doing anything; accept and it updates itself in place.
+  **Your licence and settings are preserved.**
 - FS-CUDA is free to try for **10 complete exports**, with no time limit. After
   that a short donation screen appears at startup and saved files carry a small
   watermark in their metadata — everything keeps working. **Enter license**
@@ -509,10 +607,9 @@ dithered.
 RCD · Winsorized sigma · **PSF signal** · Drizzle 2x + Bayer if dithered.
 
 **A whole LRGB night** (monochrome camera and filter wheel)
-Mono / LRGB frames · LRGB batch · Winsorized sigma · Noise (1/var) ·
-Cosmetic repair on. Point Lights at your session, press **Scan filters** to check
-the split, then Stack once and press **Save**. Colour-calibrate the resulting
-master in your processing software.
+Mono / LRGB frames · Winsorized sigma · Noise (1/var) ·
+Cosmetic repair on. Fill one Lights row per filter, then Stack once and press
+**Save**. Colour-calibrate the resulting master in your processing software.
 
 ---
 
@@ -520,7 +617,7 @@ master in your processing software.
 
 | Problem | Cause and fix |
 |---|---|
-| *"no FITS lights found"* | The folder holds no `.fits`/`.fit` files, or the path is wrong |
+| *"no FITS lights found"* | The folder holds no frame FS-CUDA can read, or the path is wrong. It accepts `.fits`, `.fit`, `.fts`, `.xisf`, `.tif`, `.tiff` and camera RAW (`.cr2`, `.cr3`, `.nef`, `.arw`, `.dng`, `.orf`, `.rw2`, `.pef`) |
 | Master mostly black, or very small | Registration failed — usually too few stars. Check focus and exposure; untick Autocrop to see the whole field |
 | Drizzle output sparse or patchy | The subs were not dithered. Untick Drizzle |
 | A satellite trail survives | Check **Reject trails** is on; it targets trails present in only one or two frames |
@@ -531,11 +628,10 @@ master in your processing software.
 | *"solution rests on only N stars"* | Focal or Pixel is wrong, so the search ran at the wrong scale. Both are read from the header — if you edited them, clear them and re-stack. No coordinates were written, which is intended |
 | Plate solve says *"match failed"* | Same cause. Check Focal and Pixel first; a correct field matches hundreds of stars |
 | Another program rejects the solved file (e.g. *"0 samples available"* from a spectrophotometric colour calibration) | The written sky position was wrong, from a version before 1.6.4 or from hand-entered optics. Re-stack with 1.6.4 and check the solve reports hundreds of stars |
-| LRGB batch skipped frames | They carry no recognisable `FILTER` header — an unlabelled wheel slot, or a filter this version does not know. **Scan filters** lists how many, in amber. L, R, G, B, Ha, OIII and SII are all recognised, under the usual spellings (`H-alpha`, `O3`, `S2` and so on) |
 | Narrowband stacked but no colour image | Expected. The colour combine needs red, green and blue; narrowband gets its own masters and the palette (SHO, HOO, …) is chosen in your processing software |
 | No files after an LRGB batch | Expected until you press **Save** — the batch keeps its masters in memory so a run you throw away leaves nothing behind |
 | No `_R`, `_G` or `_B` file | Expected. That data is inside the colour master; only what the colour master cannot hold (L, Ha, OIII, SII) is written beside it |
-| LRGB batch found nothing | Lights points somewhere with no FITS, or the frames have no `FILTER` card — use *A folder per filter* instead |
+| LRGB batch found nothing | A filter's Lights row points somewhere with no readable frames |
 
 ---
 ---
@@ -585,14 +681,84 @@ le traitement ultérieur.
 
 ### Préparer vos images
 
-- **Lights** — vos poses sur la cible. FITS CFA bruts (`.fits` / `.fit`) tels que
-  sortis de la caméra. **Ne les dématricez pas au préalable.**
+- **Lights** — vos poses sur la cible, telles que sorties de la caméra : FITS CFA
+  bruts (`.fits`, `.fit`, `.fts`), XISF, TIFF, les fichiers RAW de votre
+  appareil (`.cr2`, `.cr3`, `.nef`, `.arw`, `.dng`, `.orf`, `.rw2`, `.pef`),
+  ou les **vidéos SER** (`.ser`) — chaque vidéo compte pour toutes ses images,
+  si bien qu'une capture à poses courtes enregistrée en un seul fichier
+  s'empile comme un dossier de poses. Un SER ne porte pas de temps de pose ;
+  s'il contient des horodatages, la pose est estimée à partir d'eux et
+  marquée comme estimation. Un SER RVB (déjà dématricé) est refusé, comme
+  toute pose dématricée.
+  **Ne les dématricez pas au préalable.** Le maître est toujours écrit en FITS.
 - **Darks** *(optionnel)* — même temps de pose, même gain, même température que
   les lights.
 - **Flats** *(optionnel)* — pour le vignettage et les poussières.
+- **Biases** *(optionnel)* — la pose la plus courte que votre appareil sache
+  faire, objectif bouché. Soustrait du flat pour que la correction de vignettage
+  se calcule sur du vrai signal : sur des flats faibles cela change tout (mesuré
+  sur une session reflex, un gradient bord-centre de 43 % dans le maître est
+  tombé à 5 %). Si vous ne fournissez aucun dark, le bias en tient lieu — c'est
+  exactement ce qu'est un bias. Quand vos darks correspondent à vos lights, les
+  lights ne sont pas touchées : un dark de même pose contient déjà le bias.
 
-Chacun des trois accepte **soit un dossier d'images brutes** — FS-CUDA construit
-le maître pour vous — **soit un fichier FITS maître** déjà préparé.
+  **Les dark flats vont aussi dans cette ligne.** Un dark flat (même pose et
+  même gain que les flats, objectif bouché) est un bias plus le courant
+  d'obscurité des flats : exactement ce que cette ligne retire des flats, et
+  seulement des flats. Avec des flats courts (0,25 s, mesuré), ils n'ont rien
+  apporté par rapport à aucun.
+
+Chacun des quatre accepte **soit un dossier d'images brutes** — FS-CUDA
+construit le maître pour vous — **soit un fichier FITS maître** déjà préparé.
+
+**Un dossier, c'est ce dossier et tout ce qu'il contient.** Les sous-dossiers
+sont parcourus aussi, aussi profond qu'il le faut : vous pouvez donc désigner
+une arborescence de capture (`M57/2026-05-27/Capture/02_07_15/rawframes`)
+depuis n'importe quel niveau au-dessus des poses. Ce qui se trouve directement
+dans le dossier choisi est pris tel quel ; ce que la recherche *trouve* en
+dessous est vérifié d'abord, et écarté s'il s'agit de calibration
+(`IMAGETYP`), d'un maître déjà empilé (`NCOMBINE`) ou d'un résultat en
+virgule flottante — désigner une session entière n'empile donc jamais vos
+darks, vos flats ni la sortie d'un traitement précédent.
+
+**Une cible photographiée sur plusieurs nuits ?** Donnez à Lights un dossier
+dont les *sous-dossiers* sont les nuits : chaque nuit est calibrée avec ses
+propres maîtres, puis tout s'intègre en **une seule pile** — rejet et
+pondération à travers toutes les nuits, plus profond que toute combinaison de
+maîtres terminés :
+
+    M104/lights/2026-04-12/   <- un sous-dossier par nuit
+    M104/flats/2026-04-12/    <- même nom = le flat de cette nuit
+    M104/darks/               <- des images directement dans le dossier
+                                 = partagé par toutes les nuits
+
+**Les noms des sous-dossiers doivent correspondre exactement.** Le flat
+d'une nuit n'est trouvé que dans un sous-dossier de Flats portant le **même
+nom** que le sous-dossier de Lights — `04-16` sous Lights s'associe à `04-16`
+sous Flats, jamais à `04_16` ni à `16-04`. La même règle vaut pour les Darks
+et les Biases si vous en gardez un par nuit. Un dossier sans nom
+correspondant ne contribue rien à cette nuit : les images posées directement
+dans le dossier Darks/Flats/Biases sont le partage par défaut, utilisé par
+toute nuit qui n'a pas de sous-dossier à elle.
+La ligne d'état annonce ce qui a été trouvé avant que la pile ne
+dépense votre temps. **Les lots monochromes aussi :** le dossier Lights de
+chaque filtre peut contenir des sous-dossiers de nuits, le dossier Flat du
+filtre étant associé nuit par nuit de la même façon — un projet LRVB complet
+sur plusieurs nuits s'empile en un seul appui.
+
+**Le rapport par nuit.** Un empilement multi-nuits rapporte aussi la
+contribution de chaque nuit : nombre d'images et largeur d'étoile médiane par
+nuit, toujours, gratuitement. Une nuit dont la largeur s'écarte du lot est
+marquée *(suspect)* et mesurée pour de vrai — un second maître est construit
+sans elle (peu coûteux : les images sont déjà lues et mesurées) et le profil
+d'étoile des **deux maîtres terminés** tranche. « without 04-23: core −2.0%,
+noise +4.6% » est un vrai choix remis entre vos mains ; rien n'est jamais
+écarté en silence, et quand une nuit se mesure comme un vrai coût, le
+rapport se termine par une ligne **SUGGESTION** nommant le sous-dossier
+exact à déplacer si vous choisissez le piqué. Le verdict défend souvent la nuit molle : la pondération
+par bruit décote déjà ses images, si bien que la pile complète garde
+généralement son piqué ET sa profondeur — ce qu'aucun chiffre par image ne
+peut prédire.
 
 **Caméra monochrome ?** Cochez **Mono / LRGB frames** : les poses sont alors
 traitées en un seul canal, sans dématriçage. Un seul appui peut empiler tous les
@@ -618,6 +784,9 @@ LRVB* au §3.
 
 **Rien n'est écrit sur le disque avant d'appuyer sur Save FITS.**
 
+Save écrit votre maître et, à côté, `<nom>_block.fits` les nuits qui le
+justifient — voir *Le rapport profondeur/netteté* au §5.
+
 ---
 
 ## 3. Toutes les options expliquées
@@ -636,8 +805,10 @@ valeurs aberrantes. *À laisser activé.*
 
 **Autocrop** — une fois alignées, les images ne se recouvrent jamais
 parfaitement et laissent une bordure irrégulière peu couverte. Cette option
-rogne au rectangle entièrement couvert. *À laisser activé ;* désactivez-la pour
-conserver tout le champ, bords compris.
+rogne au plus grand rectangle où au moins le **pourcentage de couverture**
+d'images a contribué (75 % par défaut, réglable à côté de la case).
+*Désactivé par défaut ;* activez-la pour supprimer la bordure irrégulière,
+laissez-la inactive pour conserver tout le champ.
 
 **RGB align** — corrige les petits décalages entre couches rouge, verte et bleue,
 dus surtout à la dispersion atmosphérique à basse hauteur. *À laisser activé.*
@@ -647,7 +818,7 @@ la réparation cosmétique ne peut pas corriger puisque tout le voisinage est
 mauvais. *Activé par défaut.* Il n'agit que
 sur une ligne qui se détache nettement de ses voisines : sur un capteur sain il
 ne change donc rien du tout — mesuré sur une série de 107 poses, pas un pixel sur
-49 millions n'a bougé. Depuis la 1.11.9 il ne ralentit plus l'empilement.
+49 millions n'a bougé. Depuis la 1.11.16 il ne ralentit plus l'empilement.
 
 **Reject trails** — repère les traînées de satellites et d'avions et les
 supprime. Il cherche des lignes droites brillantes **à n'importe quel angle** et
@@ -656,7 +827,7 @@ cette seule image et les autres images fournissent ces pixels à la place. Rien
 n'est inventé, et **aucune image n'est perdue** — sur un jeu réel de 38 poses,
 cela a écarté 18 608 pixels au lieu de trois poses entières, soit environ 2 600
 fois moins de données pour les mêmes traînées supprimées, et récupéré 11 étoiles
-dans le maître. *À laisser activé.*
+dans le maître. *Activé par défaut.*
 
 Quatre garde-fous l'empêchent de retirer ce que vous voulez garder :
 
@@ -682,9 +853,11 @@ compteur « Rejected » reste à zéro : c'est cette ligne qui vous dit que le r
 des traînées a fait quelque chose. Si le nombre paraît élevé pour votre ciel,
 inspectez le maître le long de ces lignes avant de lui faire confiance.
 
-**Per-pixel weight** — au lieu d'un poids unique par image, pondère chaque pixel
-selon son propre bruit attendu (gain du capteur et bruit de lecture). Détails
-faibles légèrement plus profonds. *À laisser activé.*
+**Per-pixel weight** — *retiré en 1.12.63.* Il pondérait chaque pixel par un
+bruit estimé à partir de la lecture de ce même pixel : les lectures basses par
+hasard comptaient davantage et l'empilement était biaisé. Mesuré : -5,5 % de SNR
+étoiles sur une session de 1089 x 5 s, -5,2 % sur 1193 x 10 s. La pondération
+reste par image (Bruit ou Signal PSF).
 
 **Drizzle 2x** — reconstruit sur une grille 2× plus fine en déposant chaque pixel
 d'entrée sur la toile de sortie au lieu d'interpoler. **Ne fonctionne que si vos
@@ -716,10 +889,10 @@ plus de sens. La réparation cosmétique passe automatiquement à la comparaison
 chaque pixel avec ses huit voisins immédiats, au lieu des voisins de même couleur
 qu'exige une mosaïque.
 
-Deux options supplémentaires apparaissent.
-
-**LRGB batch** empile tous les filtres en une seule fois. Chaque filtre a sa
-ligne ; laissez vide celle d'un filtre que vous n'avez pas photographié.
+Un run mono **est** un lot de filtres — il n'y a pas d'interrupteur séparé.
+Chaque filtre a sa ligne de dossier ; laissez vide celle d'un filtre que vous
+n'avez pas photographié, et tous ceux que vous avez remplis sont empilés en un
+seul appui.
 
 Le rouge, le vert et le bleu sont ensuite **combinés automatiquement en un seul
 maître couleur** — il n'y a pas d'option, car la combinaison exige les trois et
@@ -737,31 +910,26 @@ trois filtres à bande étroite et trois canaux couleur. En choisir une ici
 enfouirait une décision que vous ne pourriez pas voir. Vous obtenez les maîtres ;
 la palette relève de votre logiciel de traitement.
 
-Indiquez-lui comment vos fichiers sont organisés :
+Donnez à chaque filtre son propre dossier de poses et son propre flat. Les
+flats sont propres à chaque filtre, car les poussières et le vignettage le
+suivent ; laissez une ligne vide pour un filtre que vous n'avez pas
+photographié. Chaque dossier est parcouru **récursivement** : le dossier d'un
+filtre peut donc contenir des sous-dossiers de nuits — ou une arborescence de
+capture plus profonde — et se résout tout seul.
 
-- **Un dossier par filtre** — un dossier de poses et un flat par filtre. Les flats
-  sont propres à chaque filtre, car les poussières et le vignettage le suivent.
-  Laissez une ligne vide pour un filtre que vous n'avez pas photographié.
+**Darks Light** sert à L, R, G et B, qui ont normalement le même temps de pose.
+**Darks Ha**, **Darks OIII** et **Darks SII** sont séparés parce que la bande
+étroite, elle, ne l'a normalement pas : 300 s ou 600 s contre 120 s en large
+bande est courant, et un dark ne compense le signal du capteur que pour le
+*même* temps de pose. Utiliser un dark de 120 s sur une pose de 300 s laisse
+l'essentiel du courant d'obscurité dans le maître. Si vous laissez une ligne
+Darks de bande étroite vide, ce filtre retombe sur Darks Light.
 
-  **Darks Light** sert à L, R, G et B, qui ont normalement le même temps de pose.
-  **Darks Ha**, **Darks OIII** et **Darks SII** sont séparés parce que la bande
-  étroite, elle, ne l'a normalement pas : 300 s ou 600 s contre 120 s en large
-  bande est courant, et un dark ne compense le signal du capteur que pour le
-  *même* temps de pose. Utiliser un dark de 120 s sur une pose de 300 s laisse
-  l'essentiel du courant d'obscurité dans le maître. Si vous laissez une ligne
-  Darks de bande étroite vide, ce filtre retombe sur Darks Light.
-- **Un seul dossier, réparti par l'en-tête FITS FILTER** — pour une session
-  enregistrée directement dans un seul répertoire. La carte `FILTER` de chaque
-  pose détermine son canal, et le dossier est parcouru récursivement : des
-  sous-dossiers par filtre fonctionnent donc aussi. Les images marquées dark,
-  flat ou bias par `IMAGETYP` sont ignorées, si bien que désigner le dossier
-  complet de la session n'empile pas vos images de calibration.
-
-  Appuyez sur **Scan filters** pour vérifier la répartition avant de lancer un
-  long traitement. Seuls les en-têtes sont lus : la réponse est immédiate, même
-  pour des centaines de poses. Tout filtre non reconnu est **signalé en orange,
-  jamais deviné** — traiter silencieusement du Ha comme du rouge donnerait une
-  image plausible et fausse.
+**Biases** est une seule ligne pour tous les filtres. Un bias est une lecture
+de durée nulle, fixée par le gain et l'offset seuls : il ne dépend donc ni du
+filtre ni du temps de pose — la même raison qui rend Darks Light commun. Les
+sous-dossiers de session à l'intérieur s'associent par le nom, comme partout
+ailleurs.
 
 La combinaison aligne les maîtres obtenus sur une référence commune. La luminance
 sert de référence si elle existe ; sinon le vert, car il contient le plus
@@ -904,6 +1072,10 @@ Pour chaque pixel de sortie, la pile contient un échantillon par image ; le rej
 - **GESD** — Generalized Extreme Studentized Deviate. Test plus strict,
   réellement meilleur **uniquement sur les petites piles (moins d'environ 25
   images)**. Plus lent, sans avantage sur les grandes.
+- **Linear fit** — ajuste une droite sur les échantillons de chaque pixel et
+  écrête ce qui s'en écarte. Conçu pour les sessions dont le niveau de ciel
+  dérive au fil de la nuit ; il coûte de la profondeur partout où le ciel est
+  stable, donc ne l'employez que si un gradient est bien votre problème.
 
 ### Weighting — le poids de chaque image
 
@@ -916,6 +1088,9 @@ Pour chaque pixel de sortie, la pile contient un échantillon par image ; le rej
 
 ### Frame selection
 
+- **Off** — toutes les images sont empilées.
+- **Auto (last filters)** *(défaut)* — réapplique les filtres utilisés lors de
+  votre dernière revue, sans s'arrêter pour demander.
 - **Manual (review)** — ouvre un tableau de toutes les images avec leurs mesures
   (étoiles, FWHM, rondeur) pour décocher celles que vous ne voulez pas.
 
@@ -983,19 +1158,40 @@ mène plusieurs de front au lieu de les enchaîner.
 **Abort** arrête au prochain point sûr. Avec *Resume after interruption* activé,
 appuyer de nouveau sur **Stack** reprend au lieu de tout recommencer.
 
-Durées typiques en qualité maximale sur un GPU portable récent : environ **1 min
-30 pour 200 images**, environ **14 minutes au-delà de 1000**.
+Durées typiques sur un GPU portable récent (RTX 5070, 1089 poses de 3008×3008) :
+environ **2 minutes** pour une passe simple, environ **3 minutes** avec les
+réglages par défaut (166 s mesurées), qui jugent les deux modèles d'alignement
+sur un échantillon de 128 poses et ajoutent la passe profondeur/netteté quand la
+session le justifie.
 
 | Champ de Result | Signification |
 |---|---|
 | **Stacked / Rejected** | Images utilisées, et images écartées comme inutilisables |
+| **Pose / Total** | Secondes par image, et temps d'intégration total de la pile. Des filtres pris à des poses différentes affichent *mixtes*, et seul le total est donné |
 | **Stars** | Étoiles détectées dans le maître — davantage = plus profond |
 | **FWHM** | Largeur des étoiles en pixels — plus bas = plus piqué |
 | **Noise** | Bruit de fond — plus bas = plus propre |
 | **Master** | Dimensions finales en pixels (2× le capteur en drizzle) |
 
-Les curseurs **Shadows** et **Midtones** ne modifient que l'étirement d'écran,
-jamais les données enregistrées. **Reset STF** les réinitialise.
+Le fichier enregistré porte les mêmes chiffres en mots-clés d'en-tête :
+`NCOMBINE` (images empilées) et `EXPTOTAL` (pose cumulée en secondes).
+`EXPTIME` reste la valeur par image, car les outils de photométrie s'y réfèrent.
+
+#### Le rapport profondeur/netteté
+
+Quand le caractère d'une session change en cours de nuit — mise au point ou
+seeing qui dérive — la pile complète est plus profonde mais plus douce qu'une
+pile de la seule partie stable, et aucune mesure ne peut trancher cette
+préférence à votre place. FS-CUDA la mesure donc au lieu de deviner : il trouve
+la frontière dans les données par image, empile les images d'avant comme second
+maître, ajuste le profil d'étoile des **deux maîtres terminés**, et rapporte les
+deux chiffres dans le panneau Result. Si le maître de bloc est plus net, il est
+enregistré à côté du vôtre sous `<nom>_block.fits`, à vous de choisir avec les
+deux fichiers en main. Sur une session stable il ne détecte rien, ne coûte rien,
+et le dit.
+
+L'étirement d'écran est automatique et fixe. Il ne change que ce que vous voyez,
+jamais les données enregistrées.
 
 ---
 
@@ -1008,10 +1204,20 @@ progression.
 1. Cochez **Plate solve**.
 2. Saisissez la cible dans **Target** et appuyez sur **Search** — ou laissez vide
    si vos en-têtes FITS contiennent déjà RA/DEC.
-3. Vérifiez **Focal (mm)** et **Pixel (um)**. Ces valeurs sont reprises de
-   l'en-tête du maître lui-même (`FOCALLEN` et `XPIXSZ`, écrits par votre logiciel
-   d'acquisition) : normalement, il n'y a rien à faire ici.
+3. Vérifiez **Focal (mm)** et **Pixel (um)**. Les cases vides sont remplies
+   depuis l'en-tête du maître (`FOCALLEN` et `XPIXSZ`, écrits par les logiciels
+   d'acquisition, et que FS-CUDA renseigne pour les reflex courants quand vous
+   empilez du RAW appareil). Un reflex sur un télescope n'indique aucune focale :
+   saisissez-la une fois, elle est mémorisée. Si l'en-tête contredit les cases,
+   une ligne orange le signale.
 4. Appuyez sur **Save FITS**.
+
+> **SPFC de PixInsight ensuite ?** Lancez d'abord **ImageSolver** sur le
+> maître. La solution de FS-CUDA est correcte et portable — le solveur de PI
+> la confirme à 0,1 % près — mais la spectrophotométrie de PI ne fait
+> confiance qu'à une solution écrite dans la vue par son propre ImageSolver,
+> et échoue avec « 0 samples » sans elle. Amorcé par notre en-tête, il
+> converge en quelques secondes.
 
 FS-CUDA télécharge un catalogue d'étoiles Gaia pour cette portion de ciel, le
 compare aux étoiles de votre maître et écrit les coordonnées WCS dans le fichier.
@@ -1036,8 +1242,9 @@ non que le ciel était difficile.
 
 ## 7. Mises à jour, licence et réglages
 
-- **Check for updates** compare votre version à la dernière publiée et met à jour
-  le programme sur place. **Votre licence est conservée.**
+- FS-CUDA vérifie au démarrage s'il existe une version plus récente. Le cas
+  échéant, il montre ce qui a changé et demande avant d'agir ; acceptez et il se
+  met à jour sur place. **Votre licence et vos réglages sont conservés.**
 - FS-CUDA est libre d'essai pendant **10 exports complets**, sans limite de
   durée. Ensuite, un court écran de don apparaît au démarrage et les fichiers
   enregistrés portent un petit filigrane dans leurs métadonnées — tout continue
@@ -1057,7 +1264,7 @@ drizzle uniquement si dithéré.
 RCD · Winsorized sigma · **PSF signal** · Drizzle 2x + Bayer si dithéré.
 
 **Une nuit LRVB complète** (caméra monochrome et roue à filtres)
-Mono / LRGB frames · LRGB batch · Winsorized sigma · Noise (1/var) ·
+Mono / LRGB frames · Winsorized sigma · Noise (1/var) ·
 Cosmetic repair activé. Désignez votre session dans Lights, appuyez sur **Scan
 filters** pour vérifier la répartition, empilez une seule fois puis appuyez sur
 **Save**. Étalonnez ensuite la couleur du maître obtenu dans votre logiciel de
@@ -1069,7 +1276,7 @@ traitement.
 
 | Problème | Cause et solution |
 |---|---|
-| *« no FITS lights found »* | Le dossier ne contient aucun `.fits`/`.fit`, ou le chemin est incorrect |
+| *« no FITS lights found »* | Le dossier ne contient aucune image lisible par FS-CUDA, ou le chemin est incorrect. Il accepte `.fits`, `.fit`, `.fts`, `.xisf`, `.tif`, `.tiff` et le RAW appareil (`.cr2`, `.cr3`, `.nef`, `.arw`, `.dng`, `.orf`, `.rw2`, `.pef`) |
 | Maître presque noir, ou très petit | L'alignement a échoué — en général trop peu d'étoiles. Vérifiez mise au point et pose ; décochez Autocrop pour voir tout le champ |
 | Résultat drizzle clairsemé ou troué | Les poses n'étaient pas dithérées. Décochez Drizzle |
 | Une traînée de satellite subsiste | Vérifiez que **Reject trails** est actif ; il cible les traînées présentes sur une ou deux images seulement |
@@ -1080,8 +1287,8 @@ traitement.
 | *« solution rests on only N stars »* | Focal ou Pixel est incorrect : la recherche s'est faite à la mauvaise échelle. Les deux sont lus dans l'en-tête — si vous les avez modifiés, effacez-les et réempilez. Aucune coordonnée n'a été écrite, c'est voulu |
 | L'astrométrie affiche *« match failed »* | Même cause. Vérifiez d'abord Focal et Pixel ; un champ correct apparie des centaines d'étoiles |
 | Un autre logiciel rejette le fichier résolu (ex. *« 0 samples available »* lors d'un étalonnage couleur spectrophotométrique) | La position céleste écrite était fausse, par une version antérieure à la 1.6.4 ou par une optique saisie à la main. Réempilez avec la 1.6.4 et vérifiez que la solution annonce des centaines d'étoiles |
-| L'empilement LRVB a ignoré des poses | Elles ne portent pas d'en-tête `FILTER` exploitable — un emplacement de roue non nommé, ou un filtre que cette version ne connaît pas. **Scan filters** en indique le nombre, en orange. L, R, G, B, Ha, OIII et SII sont tous reconnus, sous les orthographes usuelles (`H-alpha`, `O3`, `S2`, etc.) |
+| L'empilement LRVB a ignoré des poses | Elles ne portent pas d'en-tête `FILTER` exploitable — un emplacement de roue non nommé, ou un filtre que cette version ne connaît pas. L, R, G, B, Ha, OIII et SII sont tous reconnus, sous les orthographes usuelles (`H-alpha`, `O3`, `S2`, etc.) |
 | Bande étroite empilée mais pas d'image couleur | C'est normal. La combinaison couleur exige le rouge, le vert et le bleu ; la bande étroite produit ses propres maîtres et la palette (SHO, HOO, …) se choisit dans votre logiciel de traitement |
 | Aucun fichier après un lot LRGB | Normal tant que vous n'avez pas appuyé sur **Save** — le lot garde ses maîtres en mémoire, donc un traitement que vous jetez ne laisse rien |
 | Pas de fichier `_R`, `_G` ni `_B` | Normal. Ces données sont dans le maître couleur ; seul ce qu'il ne peut pas contenir (L, Ha, OIII, SII) est écrit à côté |
-| L'empilement LRVB n'a rien trouvé | Lights désigne un endroit sans FITS, ou les poses n'ont pas de carte `FILTER` — utilisez plutôt *Un dossier par filtre* |
+| L'empilement LRVB n'a rien trouvé | La ligne Lights d'un filtre désigne un endroit sans image lisible |
