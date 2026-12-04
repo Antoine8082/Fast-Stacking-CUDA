@@ -5,6 +5,28 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.13.1
+
+**Denoise: no more patchy sky.**
+
+On a large crowded field (a 1445-frame M27), the 1.13.0 denoised copy turned
+the background into flat patches with hard colour edges between them. The fine
+grain was removed but the coarser noise (8-32 px) was left untouched, and
+without the grain to hide it, it showed as blotches.
+
+The denoiser now cleans every scale evenly: what noise is left keeps its
+natural texture, just weaker. On that M27 sky, sharp colour changes between
+neighbouring pixels are down 32% and the patches are gone at a strong
+PixInsight stretch. Faint detail is kept as before.
+
+New measured figures (100 frames against a 1089-frame master as the truth):
+at the default strength 0.70 the grain drops to 43% and 82% of the faintest
+galaxies' light is kept; colour error -42% at the default colour strength
+2.00. The tooltips and the guide carry the full table.
+
+- The HISTORY lines written into the _denoised file are now wrapped instead of
+  cut at 64 characters.
+
 ## 1.13.0
 
 **New: Denoise option -- a denoised copy of your master, from noise measured

@@ -266,16 +266,16 @@ because one-shot-colour noise is mostly coarse colour blotches.
 Two sliders appear when it is ticked:
 
 - **Denoise strength** (brightness, default 0.70). Measured on 100 frames against
-  a 1089-frame master as the truth: 0.5 leaves 78% of the grain and keeps 89% of
-  the faintest galaxies' light; 0.7 leaves 63% and keeps 83%; 1.0 leaves 40% and
+  a 1089-frame master as the truth: 0.5 leaves 55% of the grain and keeps 88% of
+  the faintest galaxies' light; 0.7 leaves 43% and keeps 82%; 1.0 leaves 35% and
   keeps 72%. Up to 0.7 the result looks natural.
 - **Colour noise** (colour images only, default 2.00). Colour error against the
-  truth: −23% at 0.7, −60% at 2.0, −62% at 3.0 — no further gain beyond that.
+  truth: −16% at 0.7, −42% at 2.0, −40% at 3.0 — no further gain beyond 2.0.
 
 After the stack, **Show denoised (same stretch)** under the preview switches
 between the master and the denoised copy at exactly the master's stretch, so the
 difference you see is real. **Save FITS** writes both files (one denoised copy per
-filter in an LRGB batch). It costs about 8 s on a 9 MP colour master and needs the
+filter in an LRGB batch). It costs about 10 s on a 9 MP colour master and needs the
 fast engine — 16 frames or more, no drizzle; otherwise the status line says no
 copy was made. *Off by default.*
 
@@ -928,17 +928,17 @@ surtout fait de grosses taches de couleur.
 Deux curseurs apparaissent quand la case est cochée :
 
 - **Denoise strength** (luminosité, 0.70 par défaut). Mesuré sur 100 poses contre
-  un master de 1089 poses pris comme vérité : 0.5 laisse 78 % du grain et garde
-  89 % de la lumière des galaxies les plus faibles ; 0.7 laisse 63 % et garde
-  83 % ; 1.0 laisse 40 % et garde 72 %. Jusqu'à 0.7 le résultat reste naturel.
+  un master de 1089 poses pris comme vérité : 0.5 laisse 55 % du grain et garde
+  88 % de la lumière des galaxies les plus faibles ; 0.7 laisse 43 % et garde
+  82 % ; 1.0 laisse 35 % et garde 72 %. Jusqu'à 0.7 le résultat reste naturel.
 - **Colour noise** (images couleur seulement, 2.00 par défaut). Erreur de couleur
-  contre la vérité : −23 % à 0.7, −60 % à 2.0, −62 % à 3.0 — plus aucun gain
+  contre la vérité : −16 % à 0.7, −42 % à 2.0, −40 % à 3.0 — plus aucun gain
   au-delà.
 
 Après l'empilement, **Show denoised (same stretch)** sous l'aperçu bascule entre
 le master et la copie débruitée avec exactement l'étirement du master : la
 différence que vous voyez est réelle. **Save FITS** écrit les deux fichiers (une
-copie débruitée par filtre dans un lot LRVB). Coût : environ 8 s sur un master
+copie débruitée par filtre dans un lot LRVB). Coût : environ 10 s sur un master
 couleur de 9 MP ; nécessite le moteur rapide — 16 poses ou plus, sans drizzle ;
 sinon la ligne d'état indique qu'aucune copie n'a été faite. *Inactif par
 défaut.*
