@@ -5,6 +5,37 @@ public repo and shows every section newer than the version you are running, so
 each heading must start with `## <version>` and sections must stay in
 descending version order.
 
+## 1.13.0
+
+**New: Denoise option -- a denoised copy of your master, from noise measured
+on your own frames.**
+
+Tick **Denoise (extra file)** in Options and Save FITS writes
+`<name>_denoised.fits` beside the master. The master itself is never changed.
+
+While the frames are stacked, FS-CUDA builds two half-stacks (even frames,
+odd frames). Their difference is pure noise with exactly the master's
+character, so the noise is MEASURED pixel by pixel -- thin edges, bright
+nebula and all -- instead of guessed from the finished picture. Stars and
+everything clearly above that noise are protected; the rest is smoothed.
+Colour masters are denoised as brightness and colour separately, because
+one-shot-colour noise is mostly coarse colour blotches.
+
+Measured on 100 frames against a 1089-frame master as the truth, at the
+default strength 0.70: grain down to 63%, 83% of the faintest galaxies'
+light kept, colour error -60% at the default colour strength 2.00. Judged on
+same-stretch crops of three targets as well as on the numbers.
+
+- Two sliders: **Denoise strength** (brightness) and **Colour noise**.
+- **Show denoised (same stretch)** under the preview flips between the two
+  at exactly the master's stretch.
+- LRGB batches get one denoised copy per filter.
+- About 8 s on a 9 MP colour master. Needs 16+ frames and no drizzle.
+- Part of the Phase-2 quality features.
+
+Also: the sigma-clipping loop now stops as soon as it has converged --
+about 10 s less on a 1089-frame stack, same master quality.
+
 ## 1.12.64
 
 **Consistency now judges each filter on its own in a mono/LRGB batch.**

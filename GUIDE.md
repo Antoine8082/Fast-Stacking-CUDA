@@ -254,6 +254,31 @@ it reveals the LRGB batch options. See the next section.
 **Abort** restarts from where it stopped instead of from scratch. Costs almost
 nothing. *Leave on.*
 
+**Denoise (extra file)** — also writes a denoised copy of the master, named
+`<name>_denoised.fits`, beside it. **The master itself is never changed.** The
+noise is *measured from your own frames* while they are stacked — even frames
+against odd frames, pixel by pixel — so the denoiser knows how much of every
+pixel is noise, including the thin edges and the bright parts, instead of
+guessing from the finished image. Stars and anything clearly above the noise are
+protected. Colour masters are denoised as brightness and colour separately,
+because one-shot-colour noise is mostly coarse colour blotches.
+
+Two sliders appear when it is ticked:
+
+- **Denoise strength** (brightness, default 0.70). Measured on 100 frames against
+  a 1089-frame master as the truth: 0.5 leaves 78% of the grain and keeps 89% of
+  the faintest galaxies' light; 0.7 leaves 63% and keeps 83%; 1.0 leaves 40% and
+  keeps 72%. Up to 0.7 the result looks natural.
+- **Colour noise** (colour images only, default 2.00). Colour error against the
+  truth: −23% at 0.7, −60% at 2.0, −62% at 3.0 — no further gain beyond that.
+
+After the stack, **Show denoised (same stretch)** under the preview switches
+between the master and the denoised copy at exactly the master's stretch, so the
+difference you see is real. **Save FITS** writes both files (one denoised copy per
+filter in an LRGB batch). It costs about 8 s on a 9 MP colour master and needs the
+fast engine — 16 frames or more, no drizzle; otherwise the status line says no
+copy was made. *Off by default.*
+
 ### Monochrome cameras and LRGB
 
 Tick **Mono / LRGB frames** for a monochrome camera with a filter wheel. Nothing
@@ -889,6 +914,34 @@ enregistré. S'exécute à l'**enregistrement**. Voir §6.
 **Resume after interruption** — journalise la progression : un plantage, une
 coupure de courant ou **Abort** repartent du point d'arrêt au lieu de tout
 recommencer. Coût quasi nul. *À laisser activé.*
+
+**Denoise (extra file)** — écrit aussi une copie débruitée du master, nommée
+`<nom>_denoised.fits`, à côté de lui. **Le master lui-même n'est jamais
+modifié.** Le bruit est *mesuré sur vos propres poses* pendant l'empilement —
+poses paires contre poses impaires, pixel par pixel — si bien que le débruiteur
+sait quelle part de chaque pixel est du bruit, bords minces et zones brillantes
+compris, au lieu de la deviner sur l'image finie. Les étoiles et tout ce qui
+dépasse nettement le bruit sont protégés. Les masters couleur sont débruités
+séparément en luminosité et en couleur, car le bruit d'une caméra couleur est
+surtout fait de grosses taches de couleur.
+
+Deux curseurs apparaissent quand la case est cochée :
+
+- **Denoise strength** (luminosité, 0.70 par défaut). Mesuré sur 100 poses contre
+  un master de 1089 poses pris comme vérité : 0.5 laisse 78 % du grain et garde
+  89 % de la lumière des galaxies les plus faibles ; 0.7 laisse 63 % et garde
+  83 % ; 1.0 laisse 40 % et garde 72 %. Jusqu'à 0.7 le résultat reste naturel.
+- **Colour noise** (images couleur seulement, 2.00 par défaut). Erreur de couleur
+  contre la vérité : −23 % à 0.7, −60 % à 2.0, −62 % à 3.0 — plus aucun gain
+  au-delà.
+
+Après l'empilement, **Show denoised (same stretch)** sous l'aperçu bascule entre
+le master et la copie débruitée avec exactement l'étirement du master : la
+différence que vous voyez est réelle. **Save FITS** écrit les deux fichiers (une
+copie débruitée par filtre dans un lot LRVB). Coût : environ 8 s sur un master
+couleur de 9 MP ; nécessite le moteur rapide — 16 poses ou plus, sans drizzle ;
+sinon la ligne d'état indique qu'aucune copie n'a été faite. *Inactif par
+défaut.*
 
 ### Caméras monochromes et LRVB
 
